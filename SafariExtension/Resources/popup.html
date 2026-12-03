@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1><b>Fix</b>ate</h1>
+    <p id="preview"></p>
+  </header>
+
+  <button id="reader" class="primary">Open reader view</button>
+
+  <label class="row">
+    <span>Bionic on this page</span>
+    <input type="checkbox" id="inplace" class="switch">
+  </label>
+  <label class="row">
+    <span>Always on, every site</span>
+    <input type="checkbox" id="auto" class="switch">
+  </label>
+
+  <div class="group">
+    <div class="label">Reader text size <span id="sizeValue"></span></div>
+    <div class="size">
+      <button id="smaller" aria-label="Smaller text" class="a-small">A</button>
+      <input type="range" id="fontSize" min="16" max="34" step="1" aria-label="Reader text size">
+      <button id="larger" aria-label="Larger text" class="a-large">A</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="label">Reader theme</div>
+    <div class="themes" id="themes">
+      <button data-theme="auto">Auto</button>
+      <button data-theme="light">Light</button>
+      <button data-theme="sepia">Sepia</button>
+      <button data-theme="dark">Dark</button>
+    </div>
+  </div>
+
+  <script src="fixate.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
