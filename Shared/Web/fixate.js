@@ -13,7 +13,7 @@
   const SKIP = new Set([
     "SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "KBD", "SAMP", "VAR",
     "TEXTAREA", "INPUT", "SELECT", "OPTION", "BUTTON", "SVG", "MATH",
-    "IFRAME", "CANVAS", "TEMPLATE", "FX-W", "HEAD", "TITLE",
+    "IFRAME", "CANVAS", "TEMPLATE", "FX-W", "FX-T", "HEAD", "TITLE",
   ]);
   const BLOCK_SELECTOR =
     "p,li,h1,h2,h3,h4,h5,h6,blockquote,figcaption,dd,dt,td,th,caption,summary,div,section,article,header,footer,aside,main";
@@ -31,6 +31,17 @@
     "fx-w.fx-speaking{background:var(--fx-highlight,rgba(255,204,0,.45));border-radius:3px;box-shadow:0 0 0 2px var(--fx-highlight,rgba(255,204,0,.45))}" +
     ".fx-seek fx-w{cursor:pointer}";
   const STEPS = 3;
+  const XHTML = "http://www.w3.org/1999/xhtml";
+  // Icon fonts draw a glyph from a ligature word ("menu", "search"); splitting
+  // the word breaks the ligature and shows the raw text instead.
+  const ICON_CLASS = /(^|[\s_-])(icons?|material-icons\S*|material-symbols\S*|glyphicons?|fa[srlbdk]?|bi|codicon|octicon)($|[\s_-])/i;
+  // In-place on a live page (`preserve`): wrap each transformed text run in
+  // <fx-t> so flex and grid parents still see one item, not one per word.
+  // Text the page already sets semi-bold keeps its weight; only the first
+  // step goes bolder, so the fade never makes text lighter than the page.
+  const PRESERVE_CSS =
+    "fx-t{display:inline}" +
+    "fx-t.fx-heavy fx-b{font-weight:inherit}fx-t.fx-heavy fx-b.w1{font-weight:bolder}";
 
   let ratio = 0.5;
   let nextIndex = 0;
@@ -72,7 +83,10 @@
   function acceptable(node) {
     let el = node.parentElement;
     while (el) {
+      // SVG/MathML text can't hold HTML elements (and tagName is lowercase there).
+      if (el.namespaceURI !== XHTML) return false;
       if (SKIP.has(el.tagName)) return false;
+      if (typeof el.className === "string" && el.className && ICON_CLASS.test(el.className)) return false;
       if (el.isContentEditable) return false;
       if (el.hasAttribute && el.hasAttribute("data-fixate-skip")) return false;
       el = el.parentElement;
@@ -80,7 +94,7 @@
     return /[\p{L}\p{N}]/u.test(node.data);
   }
 
-  function transformTextNode(node) {
+  function transformTextNode(node, preserve, heavy) {
     const text = node.data;
     WORD.lastIndex = 0;
     let match;
@@ -96,6 +110,13 @@
     }
     if (last === 0) return;
     if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    if (preserve) {
+      const t = document.createElement("fx-t");
+      if (heavy) t.className = "fx-heavy";
+      t.appendChild(frag);
+      node.parentNode.replaceChild(t, node);
+      return;
+    }
     node.parentNode.replaceChild(frag, node);
   }
 
@@ -109,13 +130,27 @@
     return out;
   }
 
-  function ensureStyle(target) {
+  function ensureStyle(target, preserve) {
     const host = target && target.nodeType === 11 ? target : document.head || document.documentElement;
-    if (host.querySelector && host.querySelector("#" + STYLE_ID)) return;
-    const style = document.createElement("style");
-    style.id = STYLE_ID;
-    style.textContent = CSS;
-    host.appendChild(style);
+    let style = host.querySelector && host.querySelector("#" + STYLE_ID);
+    if (!style) {
+      style = document.createElement("style");
+      style.id = STYLE_ID;
+      style.textContent = CSS;
+      host.appendChild(style);
+    }
+    if (preserve && !style.textContent.includes(PRESERVE_CSS)) style.textContent += PRESERVE_CSS;
+  }
+
+  /** Whether each node's parent is already semi-bold (read before any DOM change: one style pass). */
+  function heavyFlags(nodes) {
+    const cache = new Map();
+    return nodes.map((n) => {
+      const p = n.parentElement;
+      if (!p) return false;
+      if (!cache.has(p)) cache.set(p, (parseInt(getComputedStyle(p).fontWeight, 10) || 400) >= 600);
+      return cache.get(p);
+    });
   }
 
   /**
@@ -125,18 +160,21 @@
   function apply(root, options) {
     options = options || {};
     if (typeof options.ratio === "number") ratio = options.ratio;
-    ensureStyle(options.styleTarget || (root.getRootNode && root.getRootNode()));
+    const preserve = !!options.preserve;
+    ensureStyle(options.styleTarget || (root.getRootNode && root.getRootNode()), preserve);
     const nodes = collectTextNodes(root);
+    const heavy = preserve ? heavyFlags(nodes) : [];
+    const run = (i) => nodes[i].parentNode && transformTextNode(nodes[i], preserve, heavy[i]);
     const sync = options.sync || nodes.length < 600;
     if (sync) {
-      nodes.forEach((n) => n.parentNode && transformTextNode(n));
+      for (let i = 0; i < nodes.length; i++) run(i);
       return Promise.resolve(nodes.length);
     }
     return new Promise((resolve) => {
       let i = 0;
       function step() {
         const end = Math.min(nodes.length, i + 300);
-        for (; i < end; i++) if (nodes[i].parentNode) transformTextNode(nodes[i]);
+        for (; i < end; i++) run(i);
         if (i < nodes.length) setTimeout(step, 0);
         else resolve(nodes.length);
       }
@@ -156,6 +194,7 @@
     root.querySelectorAll("fx-w").forEach((el) => {
       el.replaceWith(document.createTextNode(el.textContent));
     });
+    root.querySelectorAll("fx-t").forEach((el) => el.replaceWith(...el.childNodes));
     root.normalize();
     speakingEl = null;
   }
