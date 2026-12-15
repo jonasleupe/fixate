@@ -31,8 +31,8 @@ You can use it three ways:
 | **In the app** | Paste a link to read it in the reader, and set your preferences. |
 
 <p align="center">
-  <img src="docs/share-sheet.jpg" width="49%" alt="Fixate in the iOS share sheet, next to AirDrop, Messages and Mail">
   <img src="docs/reader.jpg" width="49%" alt="A post opened in Fixate's reader inside the share sheet, with text size and read-aloud buttons">
+  <img src="docs/share-sheet.jpg" width="49%" alt="Fixate in the iOS share sheet, next to AirDrop, Messages and Mail">
 </p>
 
 ### Features
