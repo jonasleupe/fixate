@@ -9,3 +9,9 @@ xcuserdata/
 *.ipa
 *.dSYM.zip
 *.dSYM
+
+# Browser extension build output
+BrowserExtension/dist/
+
+# Illustrator autosave/temp files
+*.tmp
