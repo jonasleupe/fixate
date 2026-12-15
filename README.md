@@ -12,7 +12,7 @@
   Each word starts bold and fades to regular, giving your eyes a place to land.
 </p>
 
-![An article with Fixate's fixation points: the start of every word is bold and fades to regular](https://raw.githubusercontent.com/jonasleupe/fixate-reader/main/docs/mockup.jpg)
+![Fixate's reader on an iPhone: a post where the start of every word is bold and fades to regular](docs/reader-phone.jpg)
 
 ## What it does
 
@@ -29,6 +29,11 @@ You can use it three ways:
 | **From any app** | Tap **Share** on a web page or link and choose **Fixate**. The article opens in a clean reader right inside the share sheet. |
 | **Safari extension** | Bold any page in place, keeping the site's own look, or open its reader view, from the page menu in Safari's address bar. |
 | **In the app** | Paste a link to read it in the reader, and set your preferences. |
+
+<p align="center">
+  <img src="docs/share-sheet.jpg" width="49%" alt="Fixate in the iOS share sheet, next to AirDrop, Messages and Mail">
+  <img src="docs/reader.jpg" width="49%" alt="A post opened in Fixate's reader inside the share sheet, with text size and read-aloud buttons">
+</p>
 
 ### Features
 
